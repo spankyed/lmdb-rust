@@ -65,7 +65,13 @@ jobs:
   # for what they are built on, and so that it stays so. The kernel's own tests are run and those in
   # `crates/kernel/tests` are not, and the reference is not run at all: it is safe code over the standard
   # library's map, and under Miri its tests ran past two and a half hours, as the kernel's would.
+  # A runner each, side by side, so that a run waits for the slowest crate and not for all three, and says which crate
+  # its time went to.
   miri:
+    strategy:
+      fail-fast: false
+      matrix:
+        tests: ["-p hardwood-format", "-p hardwood-sim", "-p hardwood-kernel --lib"]
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
@@ -73,10 +79,7 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install "$NIGHTLY" --profile minimal --component miri
-      # A step each, so that a night says which crate its time went to.
-      - run: cargo "+$NIGHTLY" miri test -p hardwood-format
-      - run: cargo "+$NIGHTLY" miri test -p hardwood-sim
-      - run: cargo "+$NIGHTLY" miri test -p hardwood-kernel --lib
+      - run: cargo "+$NIGHTLY" miri test ${{ matrix.tests }}
 
   # The crates that may hold `unsafe` (`xtask/src/layers.rs`), their tests run under AddressSanitizer.
   sanitizers:
